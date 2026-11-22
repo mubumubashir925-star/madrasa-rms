@@ -464,7 +464,10 @@ async function entryApi(req, env, url, slug, token) {
       for (const x of subs) if (x.class_id === r.class_id && m[x.id] !== undefined) marks[x.id][r.student_id] = m[x.id];
       if (tc.attendance !== false && r.attendance_days >= 0) att[r.class_id][r.student_id] = r.attendance_days;
     }
-    return json({ marks, att });
+    const [{ results: cts }, ss] = await Promise.all([db.prepare('SELECT id,teacher_title,teacher_name FROM classes WHERE tenant_id=?').bind(tid).all(), settings(db, tid, ['classSigns', 'assistants'])]);
+    const sign = { head: { title: mad.headTitle || '', name: mad.headName || '', sign: mad.headSign || '' }, assistants: (ss.assistants || []).filter(a => a.show && (a.name || a.sign)).map(a => ({ title: a.title, name: a.name, sign: a.sign })),
+      classes: Object.fromEntries(cts.filter(c => classIds.has(c.id)).map(c => [c.id, { title: c.teacher_title || '', name: c.teacher_name || '', sign: (ss.classSigns || {})[c.id] || '' }])) };
+    return json({ marks, att, sign });
   }
   if (req.method === 'GET' && !url.searchParams.get('subject')) {
     const { results: stu } = await db.prepare('SELECT id,class_id,admission_no,name,extra FROM students WHERE tenant_id=? ORDER BY rowid').bind(tid).all();
