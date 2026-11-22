@@ -69,6 +69,19 @@ Equal percentage = same place, and the next place is **never skipped**: three st
 - On the mark-entry screen, **Absent in all subjects** ticks AB for every subject in one tap.
 Wording is stored inside the existing grades setting, so no database migration is needed. Old data works with the defaults.
 
+## 3g. Marks PDF on the teacher link (v19)
+On a teacher's private marks-entry page there is a **Download marks PDF** button (under the Exam / Class / Subject selectors).
+- Choose the exam, then either **All classes & subjects (one PDF)** or **one class at a time**.
+- Same look as the admin class sheet: institution heading, exam + class, date; every class starts on a new A4 landscape page.
+- Each class lists its students with the marks of **only the subjects (and attendance) that teacher may enter**: entered marks, absent (AB), and marks not entered yet as shaded blank cells. Marks below the pass mark are red. A footer counts entered vs. not entered.
+- The PDF shows what is **saved**. If the sheet on screen has unsaved marks the button asks the teacher to tap Save first.
+- It opens the phone's print dialog: choose **Save as PDF** (the file is named `Marks_<institution>_<exam>_<class>`).
+- Server side: `GET /entry/<token>?exam=<id>&all=1` returns all marks inside that teacher's scope in one call; a link can never reveal another teacher's subjects. No database change.
+
+## 3h. Names & signatures on every printed document (v20)
+One rule everywhere: **class teacher** (class sheets, student lists, teacher PDFs) + every **assistant head ticked "Show name & signature on the result certificate"** (Setup -> Overview) + the **head** (title, name, signature). Unticked assistants never appear.
+Applies to: student marksheets (public page, image, PDF, bulk), the Class Result Sheet PDF, the Overview PDF (no class teacher there), the Student List PDF, and the teacher's Marks PDF. Up to 4 signatures sit in one row; more wrap to a second row.
+
 ## 4. Good to know
 - Data is fully separated: every database query is locked to the logged-in institution.
 - Addresses: 3-40 letters/numbers/hyphens. Changing an address changes the link, so tell the client.
