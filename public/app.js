@@ -966,7 +966,7 @@
                 ${sec('Class-wise performance', table(['Class', 'Students', 'Complete', 'Passed', 'Failed', 'Pass %'].concat(showG ? ['Boys pass', 'Girls pass'] : [], ['Avg %', 'Pending']), d.classRows.map(c => `<tr>${tdl(esc(c.name))}${td(c.total + gl(c.boys, c.girls, c.unset))}${td(c.done + gl(c.bDone, c.gDone))}${td(c.passed + gl(c.bPassed, c.gPassed), 'color:#047857;font-weight:600')}${td(c.failed + gl(c.bFail, c.gFail), 'color:#dc2626;font-weight:600')}${td(bar(c.passPct, c.done))}${showG ? td(cell(c.bPassed, c.bDone, c.bPct)) + td(cell(c.gPassed, c.gDone, c.gPct)) : ''}${td(c.done ? c.avg + '%' : '-')}${td(c.pending + gl(c.bPend, c.gPend), c.pending ? 'color:#b45309;font-weight:600' : '')}</tr>`).join('')))}
                 ${d.all ? '' : sec('Subject-wise performance', d.subjectRows.length ? table(['Class', 'Subject', 'Entered', 'Passed', 'Failed', 'Pass %', 'Avg %', 'Highest'], d.subjectRows.map(s => `<tr>${td(esc(s.cls), 'text-align:left;color:#64748b')}${tdl(esc(s.name))}${td(s.entered + gl(s.gE.M, s.gE.F, s.gE.U))}${td(s.pass + gl(s.gP.M, s.gP.F, s.gP.U), 'color:#047857;font-weight:600')}${td(s.fail + (s.ab ? ` (${s.ab} AB)` : '') + gl(s.gE.M - s.gP.M, s.gE.F - s.gP.F, s.gE.U - s.gP.U), 'color:#dc2626;font-weight:600')}${td(bar(s.passPct, true))}${td(s.avg + '%')}${td(s.hi === null ? '-' : s.hi + '/' + s.max)}</tr>`).join('')) : '<div style="font-size:10px;color:#94a3b8">No subject marks entered for this exam yet.</div>')}
                 ${sec('Top 5 students' + (gf !== 'ALL' ? ' (' + GF_LABEL[gf].toLowerCase() + ')' : ''), d.top.length ? table(['#', 'Student', 'Class', 'Percentage', 'Grade'], d.top.map((x, i) => `<tr>${td(i + 1)}${tdl(esc(x.st.name))}${td(esc((appState.classes.find(c => c.id === x.st.classId) || {}).name || ''))}${td(Math.round(x.pct * 10) / 10 + '%', 'font-weight:700')}${td(esc(x.grade))}</tr>`).join('')) : '<div style="font-size:10px;color:#94a3b8">No complete results yet.</div>')}
-                <div style="margin-top:14px;font-size:8.5px;color:#94a3b8;text-align:center">Complete = marks entered for every subject. Pass = no absent mark and every subject at or above its pass mark. Generated from the institution&rsquo;s live data.</div>
+                ${signRowHTML(docSigners(null))}<div style="margin-top:14px;font-size:8.5px;color:#94a3b8;text-align:center">Complete = marks entered for every subject. Pass = no absent mark and every subject at or above its pass mark. Generated from the institution&rsquo;s live data.</div>
             </div>`;
         }
         function printOverview() {
@@ -1996,14 +1996,25 @@
                 + stat('Total Students', students.length, '#0f172a', gc(students)) + stat('Appeared', done.length, '#0f172a', gc(done)) + stat('Passed', passed, 'rgb(var(--em-700))', gc(done.filter(okRow))) + stat('Failed', failed, '#dc2626', gc(done.filter(badRow)))
                 + stat('Pass %', pctOf(passed, done.length) + '%', 'rgb(var(--em-700))', gp(done, okRow)) + stat('Fail %', pctOf(failed, done.length) + '%', '#dc2626', gp(done, badRow)) + (pendingN ? stat('Pending', pendingN, '#b45309', gc(rows.filter(r => r.pend))) : '') + (absentN ? stat('Did not appear', absentN, '#475569', gc(rows.filter(r => r.abs))) : '') + `</div>`;
             const key = [...G.scale].sort((a, b) => b.min - a.min).map(x => `${esc(x.grade)} (${x.min}%+)`).join(' &bull; ') + ` &bull; ${esc(G.fail.grade)} (fail) &bull; AB = absent`;
-            const sign = (title, name, img) => `<div style="text-align:center"><div style="border-bottom:1px solid #94a3b8;height:40px;margin-bottom:4px;display:flex;align-items:flex-end;justify-content:center">${img ? `<img src="${esc(img)}" style="max-height:38px;max-width:80%;object-fit:contain" alt="">` : ''}</div>${name ? `<div style="font-weight:700;font-size:12px">${esc(name)}</div>` : ''}<div style="font-size:11px;color:#475569">${esc(title)}</div></div>`;
             const html = `<div class="text-center mb-3"><h2 class="text-lg font-bold uppercase font-serif">${esc(appState.madrasa.name)}</h2>
                 <p class="text-sm font-semibold">${all ? 'All Exams (Cumulative)' : esc(exams[0] ? exams[0].name : '')} &bull; ${esc(cls.name)}${GF.rep !== 'ALL' ? ' &bull; ' + GF_LABEL[GF.rep] : ''}</p>
                 <p class="text-xs text-slate-500 mt-1">${new Date().toLocaleDateString('en-GB')}</p></div>` + overview
                 + (rows.length ? `<table class="min-w-full text-xs border-collapse"><thead><tr><th class="${th}">Pos</th><th class="${th}">${esc(admLabel())}</th><th class="${th} text-left">Name</th>${cols}<th class="${th}">Total</th><th class="${th}">%</th><th class="${th}">Grade</th><th class="${th}">Attendance</th><th class="${th}">${all ? 'Exams' : 'Result'}</th></tr></thead><tbody>${body}</tbody></table><p class="text-[10px] text-slate-500 mt-2">Grade key: ${key}</p>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:28px;padding:0 30px">${sign(cls.teacherTitle || 'Class Teacher', cls.teacherName, (appState.classSigns || {})[cls.id])}${sign(appState.madrasa.headTitle || 'Principal', appState.madrasa.headName, appState.madrasa.headSign)}</div>`
+                    ${signRowHTML(docSigners(cls))}`
                     : '<p class="text-sm text-slate-400 text-center py-6">No results entered for this selection yet.</p>');
             return { rows: rows.length, html };
+        }
+        // ---- signatures on every printed document: [class teacher] + assistant heads ticked "Show name & signature" + head. Same rule as the marksheet. ----
+        function docSigners(cls) {
+            const m = appState.madrasa || {};
+            return [...(cls ? [[cls.teacherTitle || 'Class Teacher', cls.teacherName, (appState.classSigns || {})[cls.id]]] : []),
+                ...(appState.assistants || []).filter(a => a.show && (a.name || a.sign)).map(a => [a.title || 'Assistant', a.name, a.sign]),
+                [m.headTitle || 'Principal', m.headName, m.headSign]];
+        }
+        function signRowHTML(signers) {
+            const one = ([title, name, img]) => `<div style="text-align:center;min-width:0"><div style="border-bottom:1px solid #94a3b8;height:40px;margin-bottom:4px;display:flex;align-items:flex-end;justify-content:center">${img ? `<img src="${esc(img)}" style="max-height:38px;max-width:80%;object-fit:contain" alt="">` : ''}</div>${name ? `<div style="font-weight:700;font-size:12px">${esc(name)}</div>` : ''}<div style="font-size:11px;color:#475569">${esc(title)}</div></div>`;
+            const cols = Math.min(signers.length, signers.length > 4 ? 3 : 4);
+            return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:28px 36px;margin-top:28px;padding:0 20px;break-inside:avoid">${signers.map(one).join('')}</div>`;
         }
         // ================= SUBJECT-WISE ENTRY (shared by admin "By subject" and the teacher link page) =================
         const seNat = (a, b) => String(a.admissionNo).localeCompare(String(b.admissionNo), undefined, { numeric: true, sensitivity: 'base' });
@@ -2314,6 +2325,8 @@
                 const classes = which === '__all__' ? r.classes : r.classes.filter(c => c.id === which);
                 const m = r.madrasa || {}, ac = 'rgb(var(--em-800))', ink = '#0f172a', date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
                 const th = (t, sub) => `<th style="padding:5px 6px;background:${ac};color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.03em;border:1px solid ${ac};text-align:center">${esc(t)}${sub ? `<br><span style="font-weight:400;font-size:9px">${esc(sub)}</span>` : ''}</th>`;
+                const sg = data.sign || {}, hd = sg.head || {};
+                const signersFor = cid => { const t = (sg.classes || {})[cid]; return [...(t ? [[t.title || 'Class Teacher', t.name, t.sign]] : []), ...(sg.assistants || []).map(a => [a.title || 'Assistant', a.name, a.sign]), [hd.title || 'Principal', hd.name, hd.sign]]; };
                 const pages = classes.map(c => {
                     const students = r.students.filter(x => x.classId === c.id).sort(seNat), subs = r.subjects.filter(x => x.classId === c.id), withAtt = !!r.attendance;
                     if (!students.length || (!subs.length && !withAtt)) return '';
@@ -2326,7 +2339,7 @@
                     return `<section class="te-page" style="break-after:page;padding:2mm 1mm"><div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid ${ac};padding-bottom:8px">${m.logo ? `<img src="${esc(m.logo)}" style="height:54px;width:auto;max-width:90px;object-fit:contain" alt="">` : ''}<div><div style="font-size:18px;font-weight:800;text-transform:uppercase;color:${ac}">${esc(m.name || '')}</div><div style="font-size:11px;color:#475569">Marks entry sheet &mdash; ${esc(r.teacher)}</div></div></div>
                         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 8px"><div style="font-size:15px;font-weight:800;color:${ink}">${esc(ex.name)} &bull; ${esc(clsLabel(c.name))}</div><div style="font-size:10px;color:#64748b">${students.length} students &middot; ${date}</div></div>
                         <table style="width:100%;border-collapse:collapse"><thead><tr>${th('Sl.')}${th(admLabel())}<th style="padding:5px 8px;background:${ac};color:#fff;font-size:10px;text-transform:uppercase;border:1px solid ${ac};text-align:left">Name</th>${subs.map(sb => th(sb.name, '/' + sb.maxMarks)).join('')}${withAtt ? th('Attendance', '/' + c.workingDays + ' days') : ''}</tr></thead><tbody>${rows}</tbody></table>
-                        <p style="font-size:10px;color:#475569;margin-top:8px">Entered: <b style="color:${ink}">${filled}</b> &middot; Not entered (shaded): <b style="color:#b45309">${blank}</b> &middot; of ${total} &middot; Red = below pass mark &middot; AB = absent</p></section>`;
+                        <p style="font-size:10px;color:#475569;margin-top:8px">Entered: <b style="color:${ink}">${filled}</b> &middot; Not entered (shaded): <b style="color:#b45309">${blank}</b> &middot; of ${total} &middot; Red = below pass mark &middot; AB = absent</p>${signRowHTML(signersFor(c.id))}</section>`;
                 }).join('');
                 if (!pages) { showToast('Nothing to show for this selection.', 'info'); return; }
                 const modal = document.getElementById('te-pdf-modal'); if (modal) modal.remove();
@@ -2869,7 +2882,7 @@
                 const title = c ? clsLabel(c.name) : 'Unassigned students', rows = list.map((s, i) => `<tr style="${i % 2 ? 'background:#f8fafc' : ''}">${cols.map(k => `<td style="padding:6px 8px;border:1px solid #cbd5e1;font-size:11.5px;${k.c ? 'text-align:center;' : ''}${k.b ? 'font-weight:600;' : ''}">${esc(k.get(s, i))}</td>`).join('')}</tr>`).join('');
                 return `<section class="stu-page" style="break-after:page;padding:4mm 2mm"><div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid ${ac};padding-bottom:8px">${m.logo ? `<img src="${esc(m.logo)}" style="height:54px;width:auto;max-width:90px;object-fit:contain" alt="">` : ''}<div><div style="font-size:18px;font-weight:800;text-transform:uppercase;color:${ac}">${esc(m.name || '')}</div>${m.subtitle ? `<div style="font-size:10px;color:#475569">${esc(m.subtitle)}</div>` : ''}</div></div>
                     <div style="display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 8px"><div style="font-size:15px;font-weight:800;color:${ink}">Student List &mdash; ${esc(title)}</div><div style="font-size:10px;color:#64748b">Total: <b style="color:${ink}">${list.length}</b> students &middot; ${date}</div></div>
-                    <table style="width:100%;border-collapse:collapse"><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${rows}</tbody></table></section>`;
+                    <table style="width:100%;border-collapse:collapse"><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${rows}</tbody></table>${signRowHTML(docSigners(c))}</section>`;
             }).join('');
             if (!pages) { showToast('The selected classes have no students.', 'info'); return; }
             const modal = document.getElementById('stu-pdf-modal'); if (modal) modal.remove();
