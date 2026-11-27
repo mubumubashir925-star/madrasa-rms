@@ -82,6 +82,9 @@ On a teacher's private marks-entry page there is a **Download marks PDF** button
 One rule everywhere: **class teacher** (class sheets, student lists, teacher PDFs) + every **assistant head ticked "Show name & signature on the result certificate"** (Setup -> Overview) + the **head** (title, name, signature). Unticked assistants never appear.
 Applies to: student marksheets (public page, image, PDF, bulk), the Class Result Sheet PDF, the Overview PDF (no class teacher there), the Student List PDF, and the teacher's Marks PDF. Up to 4 signatures sit in one row; more wrap to a second row.
 
+## 3i. Platform (super) admin: change username / password (v21)
+Platform Admin -> **Change login** (top right). Shows the current username; you can change the username, the password, or both. Asks for the new password twice and for the **current password** to confirm. Passwords are used exactly as typed. After saving, every other device logged in as platform admin is logged out. Once changed here, the new login is stored in the database and the `SUPER_USER` / `SUPER_PASSWORD` values in Cloudflare are no longer used for login (they only matter until the first change). There is no email reset for this account, so keep the new details safe.
+
 ## 4. Good to know
 - Data is fully separated: every database query is locked to the logged-in institution.
 - Addresses: 3-40 letters/numbers/hyphens. Changing an address changes the link, so tell the client.

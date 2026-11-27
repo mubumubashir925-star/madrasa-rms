@@ -1252,12 +1252,43 @@
                 async v => { try { await sapi('/tenants/' + id, { method: 'DELETE', body: { confirm: v[0] } }); await loadTenants(); showToast('Institution deleted.', 'success'); } catch (err) { return err.message; } },
                 { custom: true, saveLabel: 'Delete forever' });
         }
-        function superAccount() {
-            openEdit('My platform login', [{ label: 'Current password', type: 'password', value: '', required: true }, { label: 'New username (optional)', value: '' }, { label: 'New password (optional, 8+ characters)', type: 'password', value: '' }],
-                async v => {
-                    try { const r = await sapi('/account', { method: 'POST', body: { current: v[0], username: v[1], password: v[2] } }); token = r.token; localStorage.setItem(TOKEN_KEY, token); showToast('Login updated.', 'success'); }
-                    catch (err) { return err.message; }
-                }, { custom: true, saveLabel: 'Update login' });
+        // ---- change the platform owner's username and / or password ----
+        async function superAccount() {
+            let cur = ''; try { cur = (await sapi('/me')).username || ''; } catch (e) { showToast(e.message, 'error'); return; }
+            const old = document.getElementById('super-acct'); if (old) old.remove();
+            const el = document.createElement('div'); el.id = 'super-acct'; el.className = 'fixed inset-0 z-[100] bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4';
+            el.onclick = e => { if (e.target === el) el.remove(); };
+            const lbl = t => `<label class="block text-xs font-bold uppercase text-slate-600 mb-1">${t}</label>`, inp = 'w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm bg-white';
+            el.innerHTML = `<form id="sa-form" class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col">
+                <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between"><h3 class="font-bold text-slate-800"><i class="fas fa-user-shield text-emerald-700 mr-2"></i>Change platform login</h3><button type="button" class="text-slate-400 text-2xl leading-none px-1" onclick="document.getElementById('super-acct').remove()">&times;</button></div>
+                <div class="p-5 overflow-y-auto space-y-4">
+                    <div>${lbl('Username')}<input id="sa-user" type="text" autocomplete="username" maxlength="40" required value="${esc(cur)}" class="${inp}"><p class="text-[11px] text-slate-400 mt-1">At least 3 characters. Change it only if you want a new username.</p></div>
+                    <div>${lbl('New password')}<input id="sa-new" type="password" autocomplete="new-password" maxlength="100" placeholder="Leave empty to keep the current password" class="${inp}"><p class="text-[11px] text-slate-400 mt-1">8 to 100 characters.</p></div>
+                    <div>${lbl('Confirm new password')}<input id="sa-new2" type="password" autocomplete="new-password" maxlength="100" placeholder="Type the new password again" class="${inp}"></div>
+                    <label class="flex items-center gap-2 text-sm text-slate-600"><input id="sa-show" type="checkbox" class="w-4 h-4 accent-emerald-700"> Show passwords</label>
+                    <div class="pt-3 border-t border-slate-100">${lbl('Current password (required to save)')}<input id="sa-cur" type="password" autocomplete="current-password" maxlength="100" required class="${inp}"></div>
+                    <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">After saving, any other device that is logged in as platform admin will be logged out. Keep the new details safe: there is no &ldquo;forgot password&rdquo; for this account.</p>
+                </div>
+                <div class="px-5 py-3 border-t border-slate-200 flex gap-2"><button type="button" onclick="document.getElementById('super-acct').remove()" class="flex-1 px-4 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700">Cancel</button><button type="submit" id="sa-save" class="flex-1 px-4 py-2.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-semibold">Save changes</button></div></form>`;
+            document.body.appendChild(el);
+            const g = id => document.getElementById(id);
+            g('sa-show').onchange = e => ['sa-new', 'sa-new2', 'sa-cur'].forEach(id => { g(id).type = e.target.checked ? 'text' : 'password'; });
+            g('sa-form').onsubmit = async e => {
+                e.preventDefault();
+                const username = g('sa-user').value.trim(), pw = g('sa-new').value, pw2 = g('sa-new2').value, current = g('sa-cur').value; // passwords are used exactly as typed (never trimmed)
+                if (username.length < 3) { showToast('Username must be at least 3 characters.', 'error'); return; }
+                if (pw && (pw.length < 8 || pw.length > 100)) { showToast('New password must be 8 to 100 characters.', 'error'); return; }
+                if (pw && pw !== pw2) { showToast('The two new passwords do not match.', 'error'); return; }
+                if (username === cur && !pw) { showToast('Nothing to change: edit the username or enter a new password.', 'info'); return; }
+                if (!current) { showToast('Enter your current password to confirm.', 'error'); return; }
+                const btn = g('sa-save'); btn.disabled = true; btn.classList.add('opacity-60');
+                try {
+                    const r = await sapi('/account', { method: 'POST', body: { current, username, password: pw, confirm: pw ? pw2 : undefined } });
+                    token = r.token; localStorage.setItem(TOKEN_KEY, token); el.remove();
+                    showToast(`Login updated${r.username ? ' - username: ' + r.username : ''}. Use the new details next time.`, 'success');
+                } catch (err) { showToast(err.message, 'error'); btn.disabled = false; btn.classList.remove('opacity-60'); }
+            };
+            setTimeout(() => g('sa-cur').focus(), 50);
         }
 
         // ================= HELPERS =================

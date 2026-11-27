@@ -573,7 +573,7 @@ function tenantFields(b) {
 }
 async function superApi(req, env, p, url) {
   const db = env.DB, m = p.match(/^\/api\/super\/tenants(?:\/(\d+)(?:\/(reset|impersonate))?)?$/);
-  if (p === '/api/super/me') return json({ ok: true, defaultSlug: await getDefaultSlug(db) });
+  if (p === '/api/super/me') { const sup = await getSuper(db); return json({ ok: true, username: sup?.username || env.SUPER_USER || '', defaultSlug: await getDefaultSlug(db) }); }
   if (m && !m[1] && req.method === 'GET') {
     const { results } = await db.prepare('SELECT t.*, (SELECT COUNT(*) FROM students s WHERE s.tenant_id=t.id) AS students, (SELECT COUNT(*) FROM classes c WHERE c.tenant_id=t.id) AS classes FROM tenants t ORDER BY t.id DESC').all();
     return json({ tenants: results.map(tenantView), defaultSlug: await getDefaultSlug(db) });
@@ -630,6 +630,7 @@ async function superApi(req, env, p, url) {
     const b = await req.json(), sup = await getSuper(db);
     if (!(await superPassOk(env, sup, b.current || ''))) return fail('Current password is wrong', 403);
     const username = opt(b.username, 40) || sup?.username || env.SUPER_USER; if (username.length < 3) throw new Error('Username must be at least 3 characters');
+    if (b.password && b.confirm !== undefined && b.confirm !== b.password) throw new Error('The two new passwords do not match');
     let { salt, hash } = sup || {};
     if (b.password) { if (b.password.length < 8 || b.password.length > 100) throw new Error('New password must be 8 to 100 characters'); ({ salt, hash } = await hashPw(b.password)); }
     else if (!sup) ({ salt, hash } = await hashPw(b.current));
